@@ -15,6 +15,7 @@ from engine.glb_export import DEFAULT_PATH, export_glb
 def parse_args():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--stereo', action='store_true', help='side-by-side stereo rendering')
+    ap.add_argument('--fly', action='store_true', help='start the arcade flight game')
     ap.add_argument('--rebuild-glb', action='store_true', help='re-export assets/turbofan.glb')
     ap.add_argument('--fullscreen', action='store_true')
     # automation helpers (used for testing / screenshots)
@@ -37,51 +38,57 @@ def main():
 
     from ursina import Ursina, Vec3, application, camera, invoke, window
 
-    from engine.model import EngineModel
-    from sim.environment import ENGINE_HEIGHT, build_environment
-    from sim.explode import ExplodeController
-    from sim.interaction import Inspector
-    from sim.player import CameraRig
-    from sim.ui import HUD
-    from engine.parts import PARTS
-
-    app = Ursina(title='Jet Engine VR Simulation', size=(1600, 900), borderless=False,
+    app = Ursina(title='Jet Flight Game' if args.fly else 'Jet Engine VR Simulation',
+                 size=(1600, 900), borderless=False,
                  fullscreen=args.fullscreen, development_mode=False)
     window.fps_counter.enabled = False
     window.exit_button.enabled = False
     camera.fov = 70
 
-    build_environment()
-    # engine axis along world +x, intake at x=0
-    engine = EngineModel(position=(0, ENGINE_HEIGHT, 0), rotation_y=90)
-    rig = CameraRig(target=Vec3(2.1, ENGINE_HEIGHT - 0.2, 0), distance=8.5, yaw=48, pitch=12)
+    if args.fly:
+        from sim.flight import FlightGame
+        FlightGame()
+    else:
+        from engine.model import EngineModel
+        from engine.parts import PARTS
+        from sim.environment import ENGINE_HEIGHT, build_environment
+        from sim.explode import ExplodeController
+        from sim.interaction import Inspector
+        from sim.player import CameraRig
+        from sim.ui import HUD
 
-    hud_ref = {}
-    explode = ExplodeController(engine, on_change=lambda v: hud_ref['hud'].set_slider(v) if 'hud' in hud_ref else None)
-    inspector_ref = {}
-    hud = HUD(PARTS, on_pick=lambda pid: inspector_ref['i'].select(pid),
-              on_slider=explode.set_amount)
-    hud_ref['hud'] = hud
-    inspector = Inspector(engine, hud, rig, explode)
-    inspector_ref['i'] = inspector
+        build_environment()
+        # engine axis along world +x, intake at x=0
+        engine = EngineModel(position=(0, ENGINE_HEIGHT, 0), rotation_y=90)
+        rig = CameraRig(target=Vec3(2.1, ENGINE_HEIGHT - 0.2, 0), distance=8.5, yaw=48, pitch=12)
 
-    if args.stereo:
-        # each eye gets half the window width; also keep the view uncluttered for a phone viewer
-        camera.lens.setAspectRatio(window.aspect_ratio / 2)
-        camera.lens.setInterocularDistance(0.065)
-        camera.lens.setConvergenceDistance(8.0)
-        hud.toggle_help()
+        hud_ref = {}
+        explode = ExplodeController(engine, on_change=lambda v: hud_ref['hud'].set_slider(v)
+                                    if 'hud' in hud_ref else None)
+        inspector_ref = {}
+        hud = HUD(PARTS, on_pick=lambda pid: inspector_ref['i'].select(pid),
+                  on_slider=explode.set_amount)
+        hud_ref['hud'] = hud
+        inspector = Inspector(engine, hud, rig, explode)
+        inspector_ref['i'] = inspector
 
-    if args.explode:
-        explode.set_amount(args.explode)
-        if args.explode >= 0.5:
-            rig.home = (Vec3(2.1, ENGINE_HEIGHT, 0), 12.5, 20, 10)
-            rig.reset()
-    if args.cutaway:
-        inspector.cutaway = True
-        inspector._refresh_visibility()
-    if args.select:
-        inspector.select(args.select, focus=False)
+        if args.stereo:
+            # each eye gets half the window width; also keep the view uncluttered for a phone viewer
+            camera.lens.setAspectRatio(window.aspect_ratio / 2)
+            camera.lens.setInterocularDistance(0.065)
+            camera.lens.setConvergenceDistance(8.0)
+            hud.toggle_help()
+
+        if args.explode:
+            explode.set_amount(args.explode)
+            if args.explode >= 0.5:
+                rig.home = (Vec3(2.1, ENGINE_HEIGHT, 0), 12.5, 20, 10)
+                rig.reset()
+        if args.cutaway:
+            inspector.cutaway = True
+            inspector._refresh_visibility()
+        if args.select:
+            inspector.select(args.select, focus=False)
 
     if args.snapshot:
         from panda3d.core import Filename

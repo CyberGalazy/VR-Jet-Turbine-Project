@@ -11,11 +11,18 @@ pip install -r requirements.txt
 python main.py
 ```
 
+Start the optional arcade flying game with:
+
+```bash
+python main.py --fly
+```
+
 Options:
 
 | flag | effect |
 |---|---|
 | `--stereo` | side-by-side stereo for a phone VR viewer (Google Cardboard etc.) |
+| `--fly` | start the arcade flight game instead of the engine exhibit |
 | `--fullscreen` | fullscreen window |
 | `--rebuild-glb` | regenerate `assets/turbofan.glb` |
 | `--explode 1 --select hpt --cutaway` | start in a given state |
@@ -37,6 +44,21 @@ Options:
 | L / G | 3D labels (auto/on/off) / explode guide lines |
 | R | reset view and reassemble |
 | H | toggle help |
+
+## Arcade flight game
+
+The optional flight mode uses a simple jet model and a chase camera. Fly through the
+checkpoint rings in order; the HUD shows progress, speed, and altitude.
+
+| input | action |
+|---|---|
+| W / S | pitch up / down |
+| A / D | bank left / right |
+| Q / E | yaw left / right |
+| Shift / Ctrl | increase / decrease throttle |
+| R | restart the course |
+
+This is an arcade-style visual game, not a realistic flight or aerodynamics simulation.
 
 ## The model
 
@@ -64,4 +86,5 @@ sim/player.py        orbit and fly camera
 sim/ui.py            parts list, info panel, slider, help
 sim/environment.py   hangar floor, stand, sky
 sim/shaders.py       lightweight metal shader
+sim/flight.py        optional arcade flight game
 ```
